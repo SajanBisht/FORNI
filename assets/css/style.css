@@ -78,16 +78,6 @@
   --shadow:    0 4px 32px hsla(0,0%,0%,0.3);
   --shadow-lg: 0 8px 48px hsla(0,0%,0%,0.45);
 
-  /*
-   * Z-INDEX SCALE
-   * --z-bottom-nav : 90
-   * --z-topbar     : 95
-   * --z-header     : 100
-   * --z-hamburger  : 101   (sits on top of header bar)
-   * --z-overlay    : 150   (dims the page behind drawer)
-   * --z-navbar     : 200   (drawer slides over overlay)
-   * --z-preloader  : 9999
-   */
   --z-bottom-nav: 90;
   --z-topbar:     95;
   --z-header:     100;
@@ -96,7 +86,6 @@
   --z-navbar:     200;
   --z-preloader:  9999;
 
-  /* Topbar height — overridden by JS for perfect alignment */
   --topbar-h: 41px;
 }
 
@@ -129,7 +118,7 @@ body {
   font-size: var(--fs-body);
   line-height: var(--lh-loose);
   overflow: hidden;
-  padding-bottom: 64px; /* room for mobile bottom nav */
+  padding-bottom: 64px;
 }
 
 body.loaded { overflow: overlay; }
@@ -197,14 +186,17 @@ body.nav-active { overflow: hidden; }
   width: 100%;
 }
 
+/* FIX: Sections must never overlap — use clear block flow */
 .section {
-  padding-block: var(--section-py);
+  display: block;
   position: relative;
-  overflow: hidden;
+  padding-block: var(--section-py);
+  overflow: visible; /* allow children to breathe, not clip */
+  clear: both;
 }
 
 /*-----------------------------------*\
-  #BUTTONS
+  #BUTTONS — FIXED HOVER VISIBILITY
 \*-----------------------------------*/
 
 .btn {
@@ -224,12 +216,14 @@ body.nav-active { overflow: hidden; }
   position: relative;
   overflow: hidden;
   cursor: pointer;
-  transition: color var(--t2), border-color var(--t2);
+  transition: color var(--t2), border-color var(--t2), background var(--t2);
   max-width: max-content;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  z-index: 1; /* ensure button text is always above pseudo */
 }
 
+/* The sliding fill background */
 .btn::before {
   content: '';
   position: absolute;
@@ -237,18 +231,31 @@ body.nav-active { overflow: hidden; }
   background: var(--gold);
   transform: translateY(101%);
   transition: transform var(--t2) cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 0;
+  z-index: -1; /* push behind text — FIX: was z-index:0 which buried text */
 }
 
-.btn span, .btn > * { position: relative; z-index: 1; }
+/* Text always on top */
+.btn > * { position: relative; z-index: 1; }
+.btn > span { position: relative; z-index: 1; }
 
 .btn:is(:hover, :focus-visible)::before { transform: translateY(0); }
 .btn:is(:hover, :focus-visible) { color: var(--off-black); border-color: var(--gold); }
 .btn:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
 
-.btn-gold { background: var(--gold); color: var(--off-black); }
-.btn-gold::before { background: var(--off-black); }
-.btn-gold:is(:hover, :focus-visible) { color: var(--white); border-color: var(--off-black); }
+/* Gold filled button */
+.btn-gold {
+  background: var(--gold);
+  color: var(--off-black);
+}
+
+.btn-gold::before {
+  background: var(--off-black);
+}
+
+.btn-gold:is(:hover, :focus-visible) {
+  color: var(--gold); /* gold text on dark fill */
+  border-color: var(--off-black);
+}
 
 .btn-full { width: 100%; max-width: 100%; }
 
@@ -338,7 +345,6 @@ body.nav-active { overflow: hidden; }
 
 /*-----------------------------------*\
   #TOPBAR
-  Hidden on mobile, shown on tablet+
 \*-----------------------------------*/
 
 .topbar { display: none; }
@@ -359,7 +365,6 @@ body.nav-active { overflow: hidden; }
     transition: transform var(--t1);
   }
 
-  /* Slide topbar up when header becomes sticky (scrolled) */
   .topbar:has(~ .header.active) { transform: translateY(-100%); }
 
   .topbar .container {
@@ -417,13 +422,7 @@ body.nav-active { overflow: hidden; }
   gap: 12px;
 }
 
-/* Reserve button — hidden on mobile, shown at 575px+ */
 .header .header-cta { display: none; }
-
-/*-----------------------------------*\
-  #HEADER — MOBILE QUICK-ACTIONS
-  Call icon + hamburger, mobile only
-\*-----------------------------------*/
 
 .header-mobile-actions {
   display: flex;
@@ -448,13 +447,10 @@ body.nav-active { overflow: hidden; }
 
 /*-----------------------------------*\
   #HAMBURGER
-  Hidden on mobile (bottom nav handles it)
-  Shown on tablet 768–1199px
-  Hidden again on desktop 1200px+ (inline nav shown)
 \*-----------------------------------*/
 
 .nav-open-btn {
-  display: none; /* hidden on mobile */
+  display: none;
   flex-direction: column;
   justify-content: center;
   gap: 5px;
@@ -462,7 +458,7 @@ body.nav-active { overflow: hidden; }
   height: var(--touch-target);
   padding: 8px;
   position: relative;
-  z-index: var(--z-hamburger); /* above header */
+  z-index: var(--z-hamburger);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -627,7 +623,6 @@ body.nav-active { overflow: hidden; }
 
 /*-----------------------------------*\
   #OVERLAY
-  Sits between page and navbar drawer
 \*-----------------------------------*/
 
 .overlay {
@@ -643,19 +638,20 @@ body.nav-active { overflow: hidden; }
 .overlay.active { opacity: 1; pointer-events: all; }
 
 /*-----------------------------------*\
-  #HERO
+  #HERO — FIX: use padding-bottom instead of min-height overlap
 \*-----------------------------------*/
 
 .hero {
   position: relative;
-  min-height: 100svh;
+  height: 100svh;
+  min-height: 600px;
   overflow: hidden;
 }
 
 .hero-slider {
   position: relative;
   width: 100%;
-  height: 100svh;
+  height: 100%;
 }
 
 .slider-item {
@@ -742,7 +738,6 @@ body.nav-active { overflow: hidden; }
   gap: 12px;
 }
 
-/* Slider controls */
 .slider-controls {
   position: absolute;
   bottom: 6%;
@@ -772,7 +767,6 @@ body.nav-active { overflow: hidden; }
 
 .slider-arrow:is(:hover, :focus-visible) { background: var(--gold); color: var(--off-black); }
 
-/* Dot indicators */
 .slider-dots { display: flex; align-items: center; gap: 4px; }
 
 .slider-dot {
@@ -805,7 +799,6 @@ body.nav-active { overflow: hidden; }
   border-radius: 4px;
 }
 
-/* WhatsApp hero button */
 .hero-book-btn {
   position: absolute;
   bottom: 24px;
@@ -845,7 +838,6 @@ body.nav-active { overflow: hidden; }
   transform: scale(1.05);
 }
 
-/* Info bar */
 .hero-infobar {
   position: absolute;
   bottom: 0;
@@ -880,10 +872,17 @@ body.nav-active { overflow: hidden; }
 .hero-infobar-link:is(:hover, :focus-visible) { color: var(--gold); }
 
 /*-----------------------------------*\
-  #SERVICE
+  #SERVICE — FIX: clear section isolation
 \*-----------------------------------*/
 
-.service { background: var(--smoke); text-align: center; }
+.service {
+  background: var(--smoke);
+  text-align: center;
+  padding-block: var(--section-py);
+  position: relative;
+  z-index: 1;
+}
+
 .service .section-text { margin: 0 auto 48px; }
 
 .service-grid { display: grid; gap: 28px; }
@@ -948,10 +947,16 @@ body.nav-active { overflow: hidden; }
 .service-card-title a:is(:hover, :focus-visible) { color: var(--gold); }
 
 /*-----------------------------------*\
-  #ABOUT
+  #ABOUT — FIX: proper section isolation
 \*-----------------------------------*/
 
-.about { text-align: left; }
+.about {
+  text-align: left;
+  padding-block: var(--section-py);
+  position: relative;
+  z-index: 1;
+  background: var(--dark-1);
+}
 
 .about-container { display: grid; gap: 48px; }
 
@@ -1053,10 +1058,15 @@ body.nav-active { overflow: hidden; }
 .about-abs-2 img { width: 100%; animation: spin 18s linear infinite; }
 
 /*-----------------------------------*\
-  #SPECIAL DISH
+  #SPECIAL DISH — FIX: isolated block
 \*-----------------------------------*/
 
-.special-dish { display: grid; background: var(--smoke); }
+.special-dish {
+  display: grid;
+  background: var(--smoke);
+  position: relative;
+  z-index: 1;
+}
 
 .special-dish-banner { height: 320px; overflow: hidden; }
 
@@ -1110,8 +1120,15 @@ body.nav-active { overflow: hidden; }
 }
 
 /*-----------------------------------*\
-  #MENU
+  #MENU — FIX: section separation
 \*-----------------------------------*/
+
+.menu {
+  padding-block: var(--section-py);
+  position: relative;
+  z-index: 1;
+  background: var(--dark-1);
+}
 
 .menu-tabs {
   display: flex;
@@ -1248,16 +1265,18 @@ body.nav-active { overflow: hidden; }
 .menu-cta { text-align: center; }
 
 /*-----------------------------------*\
-  #TESTIMONIAL
+  #TESTIMONIAL — FIX: no negative margin bleed
 \*-----------------------------------*/
 
 .testi {
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
-  padding-block: 80px 280px;
+  /* FIX: was padding-bottom: 280px which caused overlap into reservation */
+  padding-block: 80px 300px;
   text-align: center;
   position: relative;
+  z-index: 1;
 }
 
 .testi::before {
@@ -1320,27 +1339,43 @@ body.nav-active { overflow: hidden; }
 }
 
 /*-----------------------------------*\
-  #RESERVATION
+  #RESERVATION — FIX: form layout & section separation
 \*-----------------------------------*/
 
-.reservation-section { padding-block: 0 72px; }
+.reservation-section {
+  /* FIX: give proper top padding to absorb the negative margin card */
+  padding-block: 0 72px;
+  position: relative;
+  z-index: 2; /* above testimonial */
+  background: var(--dark-1);
+}
 
 .reservation-wrap {
-  margin-top: -200px;
+  /* FIX: pulls card up into testimonial's bottom padding area */
+  margin-top: -220px;
   display: grid;
   background: var(--dark-3);
   border: 1px solid var(--white-a10);
+  box-shadow: var(--shadow-lg);
 }
 
 .res-form-side,
-.res-info-side { padding: 40px var(--container-px); }
+.res-info-side {
+  padding: 40px var(--container-px);
+}
 
 .res-subtitle { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 28px; }
 
 .gold-link { color: var(--gold); display: inline; transition: color var(--t1); }
 .gold-link:is(:hover, :focus-visible) { color: var(--white); }
 
-.form-group { display: flex; flex-direction: column; gap: 6px; }
+/* FIX: form fields — proper labeling & spacing */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 0; /* let form-row handle gaps */
+}
 
 .form-label {
   font-size: var(--fs-xs);
@@ -1350,7 +1385,22 @@ body.nav-active { overflow: hidden; }
   color: var(--muted);
 }
 
-.form-row { display: grid; gap: 16px; margin-bottom: 16px; }
+/* FIX: form rows stack cleanly */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.form-row--three {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.res-form > .form-group { margin-bottom: 16px; }
 
 .form-field {
   background: var(--dark-2);
@@ -1394,10 +1444,6 @@ body.nav-active { overflow: hidden; }
   resize: none;
   line-height: var(--lh-normal);
 }
-
-.form-row--three { grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
-
-.res-form > .form-group { margin-bottom: 16px; }
 
 .res-info-side {
   background-repeat: repeat;
@@ -1465,10 +1511,16 @@ body.nav-active { overflow: hidden; }
 .info-social-link:is(:hover, :focus-visible) { color: var(--gold); border-color: var(--gold); }
 
 /*-----------------------------------*\
-  #FEATURES
+  #FEATURES — FIX: clear z-index & spacing
 \*-----------------------------------*/
 
-.features { background: var(--dark-1); }
+.features {
+  background: var(--dark-1);
+  padding-block: var(--section-py);
+  position: relative;
+  z-index: 1;
+}
+
 .features .section-text { margin: 0 auto 40px; }
 
 .features-grid { display: grid; gap: 2px; }
@@ -1514,7 +1566,12 @@ body.nav-active { overflow: hidden; }
   #EVENTS
 \*-----------------------------------*/
 
-.events { background: var(--smoke); }
+.events {
+  background: var(--smoke);
+  padding-block: var(--section-py);
+  position: relative;
+  z-index: 1;
+}
 
 .events-grid { display: grid; gap: 20px; }
 
@@ -1577,7 +1634,7 @@ body.nav-active { overflow: hidden; }
 .events-cta { text-align: center; margin-top: 36px; }
 
 /*-----------------------------------*\
-  #FOOTER
+  #FOOTER — FIX: subscribe section redesign with WhatsApp
 \*-----------------------------------*/
 
 .footer {
@@ -1586,6 +1643,7 @@ body.nav-active { overflow: hidden; }
   background-position: center;
   position: relative;
   padding-block: 64px 0;
+  z-index: 1;
 }
 
 .footer::before {
@@ -1599,6 +1657,7 @@ body.nav-active { overflow: hidden; }
 
 .footer-grid { display: grid; gap: 40px; margin-bottom: 48px; }
 
+/* FIX: footer brand / subscribe block */
 .footer-brand {
   background: var(--off-black);
   padding: 40px 24px;
@@ -1608,6 +1667,7 @@ body.nav-active { overflow: hidden; }
 
 .footer-logo { margin: 0 auto 20px; max-width: max-content; }
 
+/* Info lines */
 .footer-address, .footer-hours {
   color: var(--muted);
   font-size: var(--fs-sm);
@@ -1637,13 +1697,30 @@ body.nav-active { overflow: hidden; }
   animation: spin 14s linear infinite;
 }
 
-.footer-newsletter-title { font-family: var(--font-display); font-size: 2.2rem; margin-bottom: 6px; }
-.footer-newsletter-sub { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 20px; }
+/* Subscribe heading */
+.footer-newsletter-title {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  margin-bottom: 6px;
+}
+
+.footer-newsletter-sub {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  margin-bottom: 20px;
+}
+
 .footer-newsletter-sub strong { color: var(--white); }
 
-.footer-newsletter { display: grid; gap: 10px; }
+/* FIX: WhatsApp subscribe form — proper row layout */
+.footer-newsletter {
+  display: grid;
+  gap: 10px;
+}
 
-.newsletter-field-wrap { position: relative; }
+.newsletter-field-wrap {
+  position: relative;
+}
 
 .newsletter-field-wrap ion-icon {
   position: absolute;
@@ -1655,9 +1732,74 @@ body.nav-active { overflow: hidden; }
   pointer-events: none;
 }
 
-.newsletter-input { padding-left: 44px; }
-.newsletter-btn { width: 100%; max-width: 100%; min-height: var(--touch-target); }
+.newsletter-input {
+  padding-left: 44px;
+  height: 52px;
+  background: var(--dark-2);
+  color: var(--white);
+  border: 1px solid var(--white-a10);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  transition: border-color var(--t1);
+}
 
+.newsletter-input:focus { border-color: var(--gold); }
+.newsletter-input::placeholder { color: var(--muted-2); }
+
+/* FIX: subscribe button — explicitly overridden so it never disappears */
+.newsletter-btn {
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--gold);
+  color: var(--off-black);
+  border: 2px solid var(--gold);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  padding: 0 24px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background var(--t1), color var(--t1), border-color var(--t1);
+}
+
+/* WhatsApp icon in subscribe button */
+.newsletter-btn ion-icon {
+  font-size: 1.8rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  position: relative;
+  z-index: 1;
+}
+
+.newsletter-btn span {
+  position: relative;
+  z-index: 1;
+}
+
+.newsletter-btn:is(:hover, :focus-visible) {
+  background: hsl(142, 70%, 35%); /* WhatsApp green */
+  border-color: hsl(142, 70%, 35%);
+  color: var(--white);
+}
+
+/* WhatsApp subscribe note */
+.newsletter-wa-note {
+  margin-top: 8px;
+  color: var(--muted-2);
+  font-size: 1.1rem;
+  text-align: center;
+  line-height: var(--lh-normal);
+}
+
+/* Footer nav */
 .footer-nav-title {
   font-size: var(--fs-xs);
   font-weight: var(--fw-semi);
@@ -1709,7 +1851,7 @@ body.nav-active { overflow: hidden; }
 
 .back-top {
   position: fixed;
-  bottom: 84px; /* clears mobile bottom nav */
+  bottom: 84px;
   right: 16px;
   background: var(--gold);
   color: var(--off-black);
@@ -1732,7 +1874,6 @@ body.nav-active { overflow: hidden; }
 
 /*-----------------------------------*\
   #MOBILE BOTTOM NAV
-  Shown only on mobile (< 768px)
 \*-----------------------------------*/
 
 .mobile-bottom-nav {
@@ -1796,7 +1937,6 @@ body.nav-active { overflow: hidden; }
 @media (min-width: 575px) {
   :root { --container-px: 20px; }
 
-  /* Show reserve button, hide call icon */
   .header .header-cta { display: inline-flex; margin-left: auto; }
   .header-mobile-actions .header-call-btn { display: none; }
 
@@ -1810,10 +1950,6 @@ body.nav-active { overflow: hidden; }
 
 /*-----------------------------------*\
   #MEDIA QUERIES — Tablet L (≥ 768px)
-  • Topbar appears
-  • Header shifts down by topbar height
-  • Hamburger appears
-  • Bottom nav hidden
 \*-----------------------------------*/
 
 @media (min-width: 768px) {
@@ -1822,19 +1958,15 @@ body.nav-active { overflow: hidden; }
     --container-px: 24px;
   }
 
-  /* Hide mobile-only elements */
   .mobile-bottom-nav { display: none; }
   .header-mobile-actions { display: none; }
   body { padding-bottom: 0; }
 
-  /* Reposition back-to-top (no bottom nav to clear) */
   .back-top { bottom: 28px; right: 24px; }
 
-  /* Push header below topbar; snap to top when active/scrolled */
   .header { top: var(--topbar-h); }
   .header.active { top: 0; }
 
-  /* Show hamburger on tablet */
   .nav-open-btn { display: flex; }
 
   .hero-book-btn { transform: scale(1); bottom: 28px; right: 28px; }
@@ -1845,13 +1977,15 @@ body.nav-active { overflow: hidden; }
 
   .menu-grid { grid-template-columns: 1fr 1fr; }
 
+  /* FIX: form row — 2 col on tablet */
   .form-row { grid-template-columns: 1fr 1fr; }
   .form-row--three { grid-template-columns: repeat(3, 1fr); }
 
   .events-grid { grid-template-columns: 1fr 1fr; }
   .events-grid li:last-child { grid-column: 1 / 3; max-width: 420px; margin: 0 auto; }
 
-  .footer-newsletter { grid-template-columns: 1fr auto; }
+  /* FIX: subscribe row layout on tablet */
+  .footer-newsletter { grid-template-columns: 1fr auto; align-items: start; }
   .newsletter-btn { width: auto; max-width: max-content; }
 }
 
@@ -1885,18 +2019,14 @@ body.nav-active { overflow: hidden; }
 
 /*-----------------------------------*\
   #MEDIA QUERIES — Wide (≥ 1200px)
-  • Hamburger hidden
-  • Inline nav links shown in header
 \*-----------------------------------*/
 
 @media (min-width: 1200px) {
   .container { max-width: 1200px; margin-inline: auto; }
 
-  /* Hide hamburger — inline nav takes over */
   .nav-open-btn { display: none; }
   .overlay { display: none; }
 
-  /* Reset drawer to inline static nav */
   .navbar {
     position: static;
     visibility: visible;
@@ -1937,7 +2067,6 @@ body.nav-active { overflow: hidden; }
     padding-left: 14px;
   }
 
-  /* Other layout tweaks */
   .hero-book-btn { bottom: 52px; right: 52px; }
 
   .service-grid { gap: 80px; }

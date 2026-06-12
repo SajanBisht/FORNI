@@ -158,6 +158,9 @@ const EMAILJS_TEMPLATE_ID = 'template_ln653dg';
 // Load EmailJS SDK
 const emailJsScript = document.createElement('script');
 emailJsScript.src = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
+emailJsScript.onload = () => {
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+};
 document.head.appendChild(emailJsScript);
 
 const resForm   = document.querySelector('.res-form');
@@ -291,4 +294,45 @@ if (parallaxItems.length && !window.matchMedia('(prefers-reduced-motion: reduce)
         `translate3d(${baseX * speed}px, ${baseY * speed}px, 0)`;
     });
   }, { passive: true });
+}
+
+//subscribe form
+const EMAILJS_SUB_TEMPLATE_ID = 'template_x367vj4';
+
+async function subscribeViaEmail() {
+  const name    = document.getElementById('sub-name').value.trim();
+  const email   = document.getElementById('sub-email').value.trim();
+  const message = document.getElementById('sub-message').value.trim();
+
+  if (!name || !email || !email.includes('@')) {
+    alert('Please enter your name and a valid email address.');
+    return;
+  }
+
+  const btn = document.querySelector('.newsletter-btn');
+  btn.disabled = true;
+  btn.querySelector('span').textContent = 'Sending…';
+
+  try {
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_SUB_TEMPLATE_ID, {
+      subscriber_name:    name,
+      subscriber_email:   email,
+      subscriber_message: message || '—',
+    });
+
+    btn.querySelector('span').textContent = '✓ Subscribed!';
+    document.getElementById('sub-name').value    = '';
+    document.getElementById('sub-email').value   = '';
+    document.getElementById('sub-message').value = '';
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.querySelector('span').textContent = 'Subscribe & Get 25% Off';
+    }, 4000);
+
+  } catch (err) {
+    console.error('Subscribe error:', err);
+    btn.querySelector('span').textContent = 'Failed — try again';
+    btn.disabled = false;
+  }
 }
