@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6D67A"/>
+      <stop offset="100%" stop-color="#B77A1F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- plate -->
+  <circle cx="128" cy="128" r="108" fill="none" stroke="url(#g)" stroke-width="8"/>
+  <circle cx="128" cy="128" r="76" fill="none" stroke="url(#g)" stroke-width="4"/>
+
+  <!-- fork -->
+  <g transform="rotate(-45 128 128)" fill="url(#g)">
+    <rect x="123" y="54" width="10" height="118" rx="5"/>
+    <rect x="113" y="34" width="3" height="28"/>
+    <rect x="120" y="34" width="3" height="28"/>
+    <rect x="127" y="34" width="3" height="28"/>
+    <rect x="134" y="34" width="3" height="28"/>
+  </g>
+
+  <!-- spoon -->
+  <g transform="rotate(45 128 128)" fill="url(#g)">
+    <ellipse cx="128" cy="46" rx="18" ry="28"/>
+    <rect x="123" y="70" width="10" height="102" rx="5"/>
+  </g>
+</svg>
